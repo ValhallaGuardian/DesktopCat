@@ -1,0 +1,55 @@
+<Window x:Class="DesktopCat.CatWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="120" Height="120"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" Title="Kotek">
+
+    <!-- Okno z przezroczystością przepuszcza kliknięcia przez piksele o alfa=0 (stąd był malutki hitbox).
+         Tło o alfa=1 (#01000000) jest niewidoczne, a cały obszar 120x120 łapie myszkę. -->
+    <Grid x:Name="Surface" Background="#01000000" MouseLeftButtonDown="OnMouseDown"
+          MouseRightButtonUp="OnRightUp" ContextMenuService.IsEnabled="False">
+        <Grid.ContextMenu>
+            <ContextMenu>
+                <MenuItem Header="🧹 Posprzątaj" Click="OnClean" />
+                <MenuItem Header="😴 Idź spać" Click="OnSleepNow" />
+                <MenuItem x:Name="PauseItem" Header="⏸ Pauza" Click="OnPause" />
+                <Separator />
+                <MenuItem Header="📋 Spis fence'ów…" Click="OnFenceList" />
+                <MenuItem Header="🗂 Nowy fence…" Click="OnNewFence" />
+                <MenuItem Header="🛏 Pokaż / ukryj łóżeczko" Click="OnToggleBed" />
+                <MenuItem Header="🎞 Folder animacji" Click="OnOpenAnimations" />
+                <MenuItem Header="🎨 Personalizacja…" Click="OnPersonalization" />
+                <MenuItem Header="⚙ Ustawienia" Click="OnSettings" />
+                <MenuItem x:Name="UndoItem" Header="↩ Cofnij sprzątanie ze starej wersji" Click="OnUndo" Visibility="Collapsed" />
+                <Separator />
+                <MenuItem Header="🙈 Ukryj kotka" Click="OnHide" />
+                <MenuItem Header="Zamknij" Click="OnExit" />
+            </ContextMenu>
+        </Grid.ContextMenu>
+
+        <Grid x:Name="CatRoot" Width="96" Height="96" RenderTransformOrigin="0.5,0.9">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="Flip" ScaleX="1" />      <!-- patrzy w lewo/prawo -->
+                    <ScaleTransform x:Name="Breathe" ScaleY="1" />   <!-- oddychanie podczas snu (animacja awaryjna) -->
+                    <RotateTransform x:Name="Tilt" />                <!-- kołysanie / merdanie / noszenie (animacje awaryjne) -->
+                </TransformGroup>
+            </Grid.RenderTransform>
+            <Image x:Name="CatImage" Stretch="Uniform" />
+            <!-- Fallback, gdy nie ma arkusza sprite'ów -->
+            <TextBlock x:Name="CatEmoji" Text="🐱" FontSize="64"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- "Z z z" nad śpiącym kotkiem (animacja awaryjna, gdy folder sleep jest pusty) -->
+        <TextBlock x:Name="Zzz" Text="Z z z" FontSize="16" FontWeight="Bold" Foreground="#FF5B7DB1"
+                   Visibility="Collapsed" IsHitTestVisible="False"
+                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0">
+            <TextBlock.RenderTransform>
+                <TranslateTransform x:Name="ZzzShift" />
+            </TextBlock.RenderTransform>
+        </TextBlock>
+    </Grid>
+</Window>
