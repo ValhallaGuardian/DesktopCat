@@ -27,9 +27,10 @@ public sealed class BedWindow : Window
         get
         {
             var r = DesktopLayer.GetRect(Hwnd);
-            double scale = VisualTreeHelper.GetDpi(this).DpiScaleY;
-            // środek łóżeczka, lekko w górę, plus przesunięcie z Personalizacji (dodatnie = niżej)
-            return ((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2 + (int)((App.Settings.BedCatOffset - 10) * scale));
+            var dpi = VisualTreeHelper.GetDpi(this);
+            // środek łóżeczka + przesunięcia z Personalizacji: poziome (dodatnie = w prawo) i pionowe (dodatnie = niżej, -10 = lekko w górę)
+            return ((r.Left + r.Right) / 2 + (int)(App.Settings.BedCatOffsetX * dpi.DpiScaleX),
+                    (r.Top + r.Bottom) / 2 + (int)((App.Settings.BedCatOffset - 10) * dpi.DpiScaleY));
         }
     }
 
@@ -158,7 +159,8 @@ public sealed class BedWindow : Window
 
         if (custom && source is BitmapSource bitmap)
         {
-            double scale = Math.Max(1, App.Settings.CatSize / 64.0);
+            // piksel łóżeczka = piksel kotka (CatSize/64), pomnożony przez osobną skalę łóżeczka z Personalizacji
+            double scale = Math.Max(1, App.Settings.CatSize / 64.0) * Math.Clamp(App.Settings.BedScalePercent, 25, 400) / 100.0;
             Width = bitmap.PixelWidth * scale + 8;
             Height = bitmap.PixelHeight * scale + 8;
             RenderOptions.SetBitmapScalingMode(_art, bitmap.PixelHeight <= 128 ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);

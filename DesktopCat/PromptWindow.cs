@@ -21,7 +21,7 @@ public sealed class PromptWindow : Window
         ShowInTaskbar = false;
 
         var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = label, Margin = new Thickness(0, 0, 0, 6) });
+        panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
 
         _box = new TextBox { Text = initial, MaxLength = 60, Margin = new Thickness(0, 0, 0, 12) };
         panel.Children.Add(_box);

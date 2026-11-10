@@ -124,6 +124,7 @@ public static class LibraryCatalog
         ClearFolder(dir);
         Extract(item, dir);
         App.Settings.AnimationChoices[slot] = item.FileName;
+        App.Settings.ClearedSlots.Remove(slot);
         App.Settings.Save();
     }
 
@@ -135,6 +136,7 @@ public static class LibraryCatalog
         ClearFolder(dir);
         File.Copy(path, Path.Combine(dir, Path.GetFileName(path)), overwrite: true);
         App.Settings.AnimationChoices[slot] = "plik:" + Path.GetFileName(path);
+        App.Settings.ClearedSlots.Remove(slot);
         App.Settings.Save();
     }
 
@@ -143,6 +145,7 @@ public static class LibraryCatalog
         var dir = AnimationLibrary.FolderOf(slot);
         if (Directory.Exists(dir)) ClearFolder(dir);
         App.Settings.AnimationChoices.Remove(slot);
+        if (!App.Settings.ClearedSlots.Contains(slot)) App.Settings.ClearedSlots.Add(slot);   // świadomie puste: nie ustawiamy domyślnej
         App.Settings.Save();
     }
 
@@ -185,6 +188,7 @@ public static class LibraryCatalog
         using (var target = File.Create(BedFile))
             source.CopyTo(target);
         App.Settings.BedChoice = item.FileName;
+        App.Settings.BedCleared = false;
         App.Settings.Save();
     }
 
@@ -193,6 +197,7 @@ public static class LibraryCatalog
         Directory.CreateDirectory(AppSettings.Dir);
         File.Copy(path, BedFile, overwrite: true);
         App.Settings.BedChoice = "plik:" + Path.GetFileName(path);
+        App.Settings.BedCleared = false;
         App.Settings.Save();
     }
 
@@ -201,6 +206,7 @@ public static class LibraryCatalog
     {
         try { if (File.Exists(BedFile)) File.Delete(BedFile); } catch (IOException ex) { Log.Error(ex); }
         App.Settings.BedChoice = null;
+        App.Settings.BedCleared = true;
         App.Settings.Save();
     }
 
@@ -226,21 +232,40 @@ public static class LibraryCatalog
                 if (item is not null) Apply(slot, item);
             }
 
-            if (!App.Settings.LibraryDefaultsApplied)
+            // Domyślne animacje: przy KAŻDYM starcie dla miejsc, które są puste i nie zostały świadomie wyczyszczone.
+            // Dzięki temu po zbudowaniu programu z nową biblioteką idle/chód/sen/noszenie ustawiają się same,
+            // a wybory użytkownika nigdy nie są nadpisywane.
+            foreach (var slot in new[] { "idle", "walk", "sleep", "carried" })
             {
-                foreach (var slot in new[] { "idle", "walk", "sleep", "carried" })
-                {
-                    if (AnimationLibrary.HasFrames(slot)) continue;          // użytkownik już coś tam wrzucił
-                    var pool = In(slot);
-                    var pick = pool.FirstOrDefault(i => i.Name.Contains(slot, StringComparison.OrdinalIgnoreCase)) ?? pool.FirstOrDefault();
-                    if (pick is not null) Apply(slot, pick);
-                }
+                if (App.Settings.ClearedSlots.Contains(slot)) continue;
+                if (AnimationLibrary.HasFrames(slot)) continue;
+                var pick = PickDefault(slot);
+                if (pick is not null) Apply(slot, pick);
+            }
 
+            if (!App.Settings.BedCleared && App.Settings.BedChoice is null && !File.Exists(BedFile))
+            {
                 var beds = In("beds");
-                if (App.Settings.BedChoice is null && !File.Exists(BedFile) && beds.Count > 0) ApplyBed(beds[0]);
+                if (beds.Count > 0) ApplyBed(beds[0]);
+            }
 
-                App.Settings.LibraryDefaultsApplied = true;
-                App.Settings.Save();
+            LibraryItem? PickDefault(string slot)
+            {
+                // najpierw pozycja, której nazwa pasuje do miejsca (Idle, Walk/Run, Sleep, Carry...), inaczej pierwsza z puli
+                string[] keywords = slot switch
+                {
+                    "idle" => new[] { "idle" },
+                    "walk" => new[] { "walk", "run" },
+                    "sleep" => new[] { "sleep", "slumber", "lay", "rest" },
+                    _ => new[] { "carr", "held", "hold", "pick", "lift", "grab" }
+                };
+                var pool = In(slot);
+                foreach (var keyword in keywords)
+                {
+                    var hit = pool.FirstOrDefault(i => i.Name.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+                    if (hit is not null) return hit;
+                }
+                return pool.FirstOrDefault();
             }
         }
         catch (Exception ex) { Log.Error(ex); }

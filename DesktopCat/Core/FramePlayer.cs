@@ -24,9 +24,10 @@ public sealed class FramePlayer
 
     public bool IsPlaying => _clip is not null;
     public string? CurrentName => _clip?.Name;
+    public Clip? Current => _clip;
 
     /// <summary>loop = w kółko do Stop(); inaczej "loops" razy. Zadanie kończy się po zakończeniu lub po Stop().</summary>
-    public Task Play(Clip clip, bool loop, int loops = 1)
+    public Task Play(Clip clip, bool loop, int loops = 1, double speed = 1.0)
     {
         Stop();
         if (clip.Frames.Length == 0) return Task.CompletedTask;
@@ -45,7 +46,7 @@ public sealed class FramePlayer
         }
         else
         {
-            _timer.Interval = TimeSpan.FromMilliseconds(1000.0 / Math.Max(1, clip.Fps));
+            _timer.Interval = TimeSpan.FromMilliseconds(1000.0 / Math.Max(0.5, clip.Fps * Math.Clamp(speed, 0.1, 4.0)));   // speed < 1 = wolniej
         }
         _timer.Start();
         return _tcs.Task;

@@ -79,6 +79,15 @@ public partial class App : Application
         Step("restart Eksploratora", () => DesktopIcons.WatchExplorerRestart(Cat));
         Step("ikona w zasobniku", CreateTray);
 
+        // pierwsze uruchomienie: prośba o nadanie kotkowi imienia (raz)
+        if (Settings.CatName is null && !Settings.CatNameAsked)
+        {
+            Settings.CatNameAsked = true;
+            Settings.Save();
+            Dispatcher.BeginInvoke(new Action(() => Guard("Imię kotka", () => Cat.AskForName(firstRun: true))),
+                System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
         if (_startupErrors.Count > 0)
         {
             MessageBox.Show(
@@ -196,6 +205,7 @@ public partial class App : Application
         new("Posprzątaj", () => Cat.CleanNow()),
         new("Wyślij kotka spać", () => Cat.GoSleepNow()),
         new("Pokaż / ukryj łóżeczko", ToggleBed, Checked: Settings.BedVisible),
+        new("Imię kotka…", () => Cat.AskForName()),
         new("Personalizacja…", PersonalizationWindow.ShowOrActivate),
         new("Folder animacji", AnimationLibrary.OpenFolder),
         new("", Separator: true),

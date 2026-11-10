@@ -111,3 +111,14 @@ Wymagane: Windows 10/11, .NET 8 SDK.
 - Wybrana animacja jest kopiowana do %LOCALAPPDATA%\\DesktopCat\\Animations\\<miejsce>\\, wybrane łóżeczko do bed.png.
   Przy pierwszym uruchomieniu program ustawia domyślnie po jednej animacji dla idle/chód/sen/noszenie i pierwsze łóżeczko.
 - Warstwy okien: po KAŻDEJ zmianie kolejności okien pulpitu układ jest naprawiany (kotek nad łóżeczkiem nad fence'ami).
+
+## Imię, dymki, tempo snu, łóżeczko (kolejne zmiany)
+- Imię kotka: pytanie przy pierwszym uruchomieniu, zmiana w menu kotka/zasobnika ("Imię kotka…") i w Personalizacji.
+  Po najechaniu kursorem nad kotkiem pojawia się etykieta (ciemne, lekko przezroczyste tło, biały napis).
+- Dymki z "meoow" (i innymi dźwiękami, osobne listy dla snu i chodu) co ok. 45 s na 2,6-4,2 s, na północny wschód od głowy kotka;
+  suwak w Personalizacji (0 = wyłączone).
+- Animacje zdarzeń odtwarzają się w pętli 5-7 razy (losowo), chyba że animation.json ma jawne "loops".
+- Animacja snu gra z tempem 50% (suwak "Tempo animacji snu").
+- Łóżeczko: osobny suwak rozmiaru oraz pozycja kotka w poziomie i pionie; podgląd pokazuje kotka śpiącego w łóżeczku.
+- Domyślne animacje (idle, chód, sen, noszenie) i łóżeczko z biblioteki ustawiają się przy KAŻDYM starcie, jeśli miejsce jest puste
+  i użytkownik go świadomie nie wyczyścił.

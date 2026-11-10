@@ -70,11 +70,13 @@ public partial class CatWindow : Window
             _walker.ScheduleNext();
         };
 
+        InitOverlays();
+
         Loaded += (_, _) => { RestorePosition(); Settle(); };
         IsVisibleChanged += (_, e) =>
         {
             if ((bool)e.NewValue) { EnsureOnScreen(); Settle(); }          // także planuje kolejny spacer
-            else StopActivity();
+            else { StopActivity(); HideOverlays(); }
         };
     }
 
@@ -88,6 +90,7 @@ public partial class CatWindow : Window
     private void ShowFrame(Clip clip, BitmapSource frame)
     {
         RenderOptions.SetBitmapScalingMode(CatImage, clip.Pixelated ? BitmapScalingMode.NearestNeighbor : BitmapScalingMode.HighQuality);
+        _topFraction = clip.TopFraction;
         CatImage.Source = frame;
         CatImage.Visibility = Visibility.Visible;
         CatEmoji.Visibility = Visibility.Collapsed;
@@ -98,6 +101,7 @@ public partial class CatWindow : Window
     {
         var idle = AnimationLibrary.Resolve("idle");
         var rest = AnimationLibrary.Rest ?? idle?.Frames[0];
+        _topFraction = idle?.TopFraction ?? 0.2;
         if (rest is not null)
         {
             bool pixelated = AnimationLibrary.Rest is not null || idle?.Pixelated == true;
@@ -182,7 +186,7 @@ public partial class CatWindow : Window
 
     private async Task RunEventAsync(Clip clip, int id)
     {
-        try { await _player.Play(clip, loop: false, loops: clip.Loops); }
+        try { await _player.Play(clip, loop: false, loops: clip.Loops ?? _rng.Next(5, 8)); }   // krótkie zdarzenia powtarzamy 5-7 razy
         catch (Exception ex) { Log.Error(ex); }
         EndBehavior(id);
     }
@@ -240,7 +244,7 @@ public partial class CatWindow : Window
     private void BeginSleep(int id)
     {
         _sleeping = true;
-        if (AnimationLibrary.Resolve("sleep") is { } clip) _ = _player.Play(clip, loop: true);
+        if (AnimationLibrary.Resolve("sleep") is { } clip) _ = _player.Play(clip, loop: true, speed: Math.Clamp(App.Settings.SleepAnimSpeedPercent, 10, 100) / 100.0);   // sen jest wolniejszy
         else { _player.Stop(); ShowRest(); StartSleepFallback(); }
 
         _ = WakeAfterAsync(id, TimeSpan.FromSeconds(Math.Max(5, App.Settings.SleepSeconds * (0.5 + _rng.NextDouble()))));
@@ -393,6 +397,7 @@ public partial class CatWindow : Window
         if (e.ChangedButton != MouseButton.Left) return;
 
         _placed = true;
+        HideTag();
         if (e.ClickCount == 2)
         {
             StopActivity();
@@ -484,6 +489,7 @@ public partial class CatWindow : Window
     private void OnRightUp(object sender, MouseButtonEventArgs e)
     {
         _quietUntil = DateTime.UtcNow.AddMinutes(2);                 // przy otwartym menu kotek stoi
+        HideTag();
         try
         {
             StopActivity();

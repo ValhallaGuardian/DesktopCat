@@ -9,7 +9,8 @@
     <!-- Okno z przezroczystością przepuszcza kliknięcia przez piksele o alfa=0 (stąd był malutki hitbox).
          Tło o alfa=1 (#01000000) jest niewidoczne, a cały obszar 120x120 łapie myszkę. -->
     <Grid x:Name="Surface" Background="#01000000" MouseLeftButtonDown="OnMouseDown"
-          MouseRightButtonUp="OnRightUp" ContextMenuService.IsEnabled="False">
+          MouseRightButtonUp="OnRightUp" ContextMenuService.IsEnabled="False"
+          MouseEnter="OnCatMouseEnter" MouseLeave="OnCatMouseLeave">
         <Grid.ContextMenu>
             <ContextMenu>
                 <MenuItem Header="🧹 Posprzątaj" Click="OnClean" />
@@ -20,6 +21,7 @@
                 <MenuItem Header="🗂 Nowy fence…" Click="OnNewFence" />
                 <MenuItem Header="🛏 Pokaż / ukryj łóżeczko" Click="OnToggleBed" />
                 <MenuItem Header="🎞 Folder animacji" Click="OnOpenAnimations" />
+                <MenuItem Header="✏ Imię kotka…" Click="OnRename" />
                 <MenuItem Header="🎨 Personalizacja…" Click="OnPersonalization" />
                 <MenuItem Header="⚙ Ustawienia" Click="OnSettings" />
                 <MenuItem x:Name="UndoItem" Header="↩ Cofnij sprzątanie ze starej wersji" Click="OnUndo" Visibility="Collapsed" />

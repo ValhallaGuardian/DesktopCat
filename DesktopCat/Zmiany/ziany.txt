@@ -1,7 +1,0 @@
-- Ustawienia są super ale potrzebne jest dodatkowo skalowanie samego łóżeczka oraz możliwość przesuwania kotka prawo lewo w płaszczyżnie x a nie tylko w płaszczyżnie y, podczas tej edycji powinna być widoczna w podglądzie aniamcja spania dla lepszego dopasowania
-- podczas zbudowania aplikacji niech animacje z libray powinny zostavc autamtycznie wybrane jako wybrane, podczas pierwszego uruchomienia musiałem ręcznie wybrać aniamcje chodfzi mi tu o chodzenie, idle, spanie i przenoszenie
-- aniamcje eventu są krótkie niech aniamcja wykobuje się w zapętleniu 5 - 7 razy aby trwała dłuzej 
-- animacja spania jest bardzo szybka zwolnijmy ją o połowę
-- Powinniśmy móc nazwać kotka jego imię będzie wyświetylane nad nim gdy najedziemy kursoerm prsoty schludny napis na lekko przezroczystym tle (jeżeli kotek nei ma imienia czyli pierwsze uruchomienie wyskakuje pop up z prośbą o nadanie imienia w menu oczywiście będzie opcja zmiany imienia kotka)
-- co jakiś czas (podczas każdej aniamcji obok kotak na północny wschód) niech wyświetla się na pare sekund mały dymek z napisem "meoow", możesz też dodać parę innym tekstów kocich jakieś różne formy miałczenia itp 
-- 

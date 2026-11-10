@@ -13,7 +13,8 @@ public sealed class Clip
     public string Name { get; init; } = "";
     public BitmapSource[] Frames { get; init; } = Array.Empty<BitmapSource>();
     public double Fps { get; init; } = 10;
-    public int Loops { get; init; } = 1;
+    public int? Loops { get; init; }           // null = domyślnie (zdarzenia: losowo 5-7 powtórzeń)
+    public double TopFraction { get; init; } = 0.15;   // jaka część wysokości klatki to pustka nad postacią
     public bool Pixelated { get; init; }       // pixel art: skalowanie bez wygładzania (ostre piksele)
     public bool FacesLeft { get; init; }       // czy postać na klatkach patrzy w LEWO (domyślnie w prawo)
 }
@@ -127,13 +128,13 @@ public static class AnimationLibrary
         => App.Settings.FolderAnimations ? Load(name, cache: false) : null;
 
     private sealed record AnimationConfig(
-        double Fps, int Loops, bool? Sheet, string? File, int? FrameWidth, int? FrameHeight,
+        double Fps, int? Loops, bool? Sheet, string? File, int? FrameWidth, int? FrameHeight,
         int? Columns, int? Rows, int Row, int? Frames, bool? Pixelated, bool FacesLeft);
 
     private static AnimationConfig ReadConfig(string path)
     {
         double fps = 10;
-        int loops = 1;
+        int? loops = null;
         bool? sheet = null, pixelated = null;
         string? file = null, facing = null;
         int? frameWidth = null, frameHeight = null, columns = null, rows = null, frames = null;
@@ -149,7 +150,7 @@ public static class AnimationLibrary
             string? Str(string key) => r.TryGetProperty(key, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
 
             if (r.TryGetProperty("fps", out var f) && f.ValueKind == JsonValueKind.Number && f.TryGetDouble(out var fv)) fps = Math.Clamp(fv, 1, 60);
-            loops = Math.Clamp(Int("loops") ?? 1, 1, 20);
+            loops = Int("loops") is int explicitLoops ? Math.Clamp(explicitLoops, 1, 20) : null;
             sheet = Bool("sheet");
             pixelated = Bool("pixelated");
             file = Str("file");
@@ -208,7 +209,8 @@ public static class AnimationLibrary
                 Fps = cfg.Fps,
                 Loops = cfg.Loops,
                 Pixelated = cfg.Pixelated ?? frames[0].PixelHeight <= 128,   // małe klatki = pixel art
-                FacesLeft = cfg.FacesLeft
+                FacesLeft = cfg.FacesLeft,
+                TopFraction = ContentTop(frames)
             };
             if (cache) Cache[name] = (signature, clip); else Cache.Remove(name);
             return clip;
@@ -271,6 +273,31 @@ public static class AnimationLibrary
 
         while (frames.Count > 1 && IsBlank(frames[^1])) frames.RemoveAt(frames.Count - 1);   // puste komórki na końcu
         return frames.ToArray();
+    }
+
+    /// <summary>Wysokość pustki nad postacią (ułamek klatki): napisy przy kotku mają leżeć nad samą głową, a nie nad pustym tłem.</summary>
+    private static double ContentTop(BitmapSource[] frames)
+    {
+        try
+        {
+            double best = 1;
+            foreach (var frame in frames)
+            {
+                var rgba = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+                int w = rgba.PixelWidth, h = rgba.PixelHeight, stride = w * 4;
+                var buffer = new byte[stride * h];
+                rgba.CopyPixels(buffer, stride, 0);
+
+                for (int y = 0; y < h; y++)
+                {
+                    bool any = false;
+                    for (int x = 0; x < w && !any; x++) any = buffer[y * stride + x * 4 + 3] > 16;
+                    if (any) { best = Math.Min(best, (double)y / h); break; }
+                }
+            }
+            return best >= 1 ? 0.15 : Math.Clamp(best, 0, 0.9);
+        }
+        catch { return 0.15; }
     }
 
     /// <summary>Szerokość klatki, gdy plik nie dzieli się na kwadraty: liczymy grupy niepustych kolumn.</summary>
@@ -391,7 +418,7 @@ USTAWIENIA animacji (opcjonalnie): plik animation.json w folderze animacji, np.
   { ""fps"": 12, ""loops"": 2, ""facing"": ""left"" }
 
   fps          klatek na sekunde (1-60, domyslnie 10)
-  loops        ile razy odtworzyc animacje zdarzenia (domyslnie 1)
+  loops        ile razy odtworzyc animacje zdarzenia (domyslnie losowo 5-7 razy, zeby krotkie animacje trwaly dluzej)
   facing       ""left"", jesli postac na klatkach patrzy w LEWO (domyslnie w prawo); wplywa na odbicie podczas spaceru
   pixelated    true/false: ostre piksele (pixel art). Domyslnie wlaczone dla klatek do 128 px wysokosci
   frames       ile klatek uzyc (domyslnie wszystkie)

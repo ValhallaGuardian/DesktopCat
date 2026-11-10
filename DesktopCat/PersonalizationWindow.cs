@@ -50,10 +50,10 @@ public sealed class PersonalizationWindow : Window
     private PersonalizationWindow()
     {
         Title = "Personalizacja";
-        Width = 900;
-        Height = 660;
-        MinWidth = 800;
-        MinHeight = 560;
+        Width = 980;
+        Height = 780;
+        MinWidth = 880;
+        MinHeight = 620;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Topmost = true;                                       // fence'e i kotek leżą pod oknami, to okno ma być zawsze widoczne
 
@@ -96,6 +96,21 @@ public sealed class PersonalizationWindow : Window
     {
         var panel = new StackPanel { Margin = new Thickness(20, 14, 20, 14) };
 
+        panel.Children.Add(Section("Kotek"));
+        panel.Children.Add(new TextBlock { Text = "Imię kotka", FontWeight = FontWeights.SemiBold });
+        var nameBox = new TextBox { Text = App.Settings.CatName ?? "", MaxLength = 24, Padding = new Thickness(5, 4, 5, 4), Margin = new Thickness(0, 4, 0, 4) };
+        nameBox.TextChanged += (_, _) =>
+        {
+            var trimmed = nameBox.Text.Trim();
+            App.Settings.CatName = trimmed.Length == 0 ? null : trimmed;
+        };
+        panel.Children.Add(nameBox);
+        panel.Children.Add(new TextBlock
+        {
+            Text = "Imię pojawia się nad kotkiem, gdy najedziesz na niego kursorem.",
+            Opacity = 0.65, FontSize = 11, Margin = new Thickness(0, 0, 0, 16)
+        });
+
         panel.Children.Add(Section("Wygląd"));
         panel.Children.Add(SliderRow("Rozmiar kotka",
             "Pixel art wygląda najostrzej w wielokrotnościach 64 (np. 128 = dwukrotne powiększenie).",
@@ -130,6 +145,16 @@ public sealed class PersonalizationWindow : Window
             "Jak długo trwa jedna drzemka (z niewielkim losowym rozrzutem).",
             10, 300, 5, App.Settings.SleepSeconds, v => $"ok. {(int)v} s",
             v => App.Settings.SleepSeconds = (int)v));
+        panel.Children.Add(SliderRow("Tempo animacji snu",
+            "100% = tempo z pliku animacji, 50% = dwa razy wolniej. Podgląd zobaczysz w zakładce Łóżeczko.",
+            20, 100, 5, App.Settings.SleepAnimSpeedPercent, v => $"{(int)v}%",
+            v => App.Settings.SleepAnimSpeedPercent = (int)v));
+
+        panel.Children.Add(Section("Miauczenie"));
+        panel.Children.Add(SliderRow("Dymki z miauczeniem",
+            "Co jakiś czas obok kotka (na północny wschód) pojawia się na kilka sekund dymek z „meoow” i innymi kocimi dźwiękami. 0 = wyłączone.",
+            0, 180, 5, App.Settings.BubbleEverySeconds, v => (int)v == 0 ? "wyłączone" : $"co ok. {(int)v} s",
+            v => { App.Settings.BubbleEverySeconds = (int)v; App.Cat.RescheduleBubbles(); }));
 
         return new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
@@ -337,11 +362,13 @@ public sealed class PersonalizationWindow : Window
     // Zakładka: Łóżeczko
     // =====================================================================================
 
+    private BitmapSource? _bedBitmap;
+
     private UIElement BuildBedTab()
     {
         var root = new Grid { Margin = new Thickness(14) };
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(410) });
 
         // --- lewa strona: siatka łóżeczek ---
         var left = new DockPanel { Margin = new Thickness(0, 0, 16, 0) };
@@ -357,11 +384,11 @@ public sealed class PersonalizationWindow : Window
         Grid.SetColumn(left, 0);
         root.Children.Add(left);
 
-        // --- prawa strona: podgląd z kotkiem, suwak, przyciski ---
-        var right = new StackPanel();
-        right.Children.Add(Section("Podgląd"));
+        // --- prawa strona: podgląd (kotek śpi), suwaki, przyciski ---
+        var right = new StackPanel { Margin = new Thickness(0, 0, 10, 0) };
+        right.Children.Add(Section("Podgląd: kotek śpi w łóżeczku"));
 
-        var stage = new Grid { Width = 96, Height = 96 };          // jednostki = piksele grafiki; Viewbox powiększa
+        var stage = new Grid { Width = 170, Height = 170 };          // jednostki = piksele grafiki kotka; Viewbox powiększa
         stage.Children.Add(_bedImage);
         _catImage.RenderTransform = _catShift;
         stage.Children.Add(_catImage);
@@ -369,33 +396,48 @@ public sealed class PersonalizationWindow : Window
         RenderOptions.SetBitmapScalingMode(zoom, BitmapScalingMode.NearestNeighbor);
         right.Children.Add(new Border
         {
-            Width = 320,
-            Height = 320,
+            Width = 300,
+            Height = 300,
             Background = new SolidColorBrush(Color.FromRgb(0xE9, 0xE9, 0xE9)),
             BorderBrush = Brushes.Gray,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
             Child = zoom,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 0, 0, 14)
         });
 
-        right.Children.Add(SliderRow("Pozycja kotka na łóżeczku",
-            "Przesuwa kotka w górę lub w dół, gdy leży w łóżeczku.",
-            -60, 60, 2, App.Settings.BedCatOffset, v => $"{(int)v:+#;-#;0} px",
+        right.Children.Add(SliderRow("Rozmiar łóżeczka",
+            "Skaluje samo łóżeczko; rozmiar kotka zostaje bez zmian (ten ustawiasz w zakładce Zachowanie).",
+            25, 300, 5, App.Settings.BedScalePercent, v => $"{(int)v}%",
+            v =>
+            {
+                App.Settings.BedScalePercent = (int)v;
+                App.Bed?.Reload();
+                UpdateBedPreview();
+            }));
+        right.Children.Add(SliderRow("Pozycja kotka: lewo / prawo",
+            "Przesuwa kotka w poziomie, gdy leży w łóżeczku (dodatnie = w prawo).",
+            -120, 120, 2, App.Settings.BedCatOffsetX, v => $"{(int)v:+#;-#;0} px",
+            v => { App.Settings.BedCatOffsetX = (int)v; UpdateCatShift(); }));
+        right.Children.Add(SliderRow("Pozycja kotka: góra / dół",
+            "Przesuwa kotka w pionie (dodatnie = niżej).",
+            -100, 100, 2, App.Settings.BedCatOffset, v => $"{(int)v:+#;-#;0} px",
             v => { App.Settings.BedCatOffset = (int)v; UpdateCatShift(); }));
 
         _useBedButton = MakeButton("✔ Użyj tego łóżeczka", () => App.Guard("Wybór łóżeczka", UseSelectedBed), accent: true);
         var defaultButton = MakeButton("Domyślne", () => App.Guard("Łóżeczko", UseDefaultBed));
         var addButton = MakeButton("Dodaj z pliku…", () => App.Guard("Dodawanie łóżeczka", AddBedFromFile));
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        var buttons = new WrapPanel();
         buttons.Children.Add(_useBedButton);
         buttons.Children.Add(defaultButton);
         buttons.Children.Add(addButton);
         right.Children.Add(buttons);
         right.Children.Add(_bedStatus);
 
-        Grid.SetColumn(right, 1);
-        root.Children.Add(right);
+        var rightScroll = new ScrollViewer { Content = right, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Grid.SetColumn(rightScroll, 1);
+        root.Children.Add(rightScroll);
 
         PopulateBeds();
         RefreshCatPreview();
@@ -445,14 +487,22 @@ public sealed class PersonalizationWindow : Window
         if (_bedList.SelectedItem is ListBoxItem { Tag: LibraryItem item }) bitmap = LibraryCatalog.LoadBitmap(item);
         else if (File.Exists(LibraryCatalog.BedFile)) bitmap = LoadFile(LibraryCatalog.BedFile);
 
-        if (bitmap is null)
+        _bedBitmap = bitmap;
+        UpdateBedPreview();
+    }
+
+    /// <summary>Łóżeczko w podglądzie ma ten sam rozmiar względem kotka, co na pulpicie (suwak rozmiaru łóżeczka).</summary>
+    private void UpdateBedPreview()
+    {
+        if (_bedBitmap is null)
         {
             _bedImage.Source = null;
             return;
         }
-        _bedImage.Width = bitmap.PixelWidth;
-        _bedImage.Height = bitmap.PixelHeight;
-        _bedImage.Source = bitmap;
+        double k = Math.Clamp(App.Settings.BedScalePercent, 25, 400) / 100.0;
+        _bedImage.Width = _bedBitmap.PixelWidth * k;
+        _bedImage.Height = _bedBitmap.PixelHeight * k;
+        _bedImage.Source = _bedBitmap;
     }
 
     private static BitmapSource? LoadFile(string path)
@@ -470,24 +520,27 @@ public sealed class PersonalizationWindow : Window
         catch { return null; }
     }
 
-    /// <summary>Kotek (animacja idle) w podglądzie łóżeczka, żeby widać było, jak będzie leżał.</summary>
+    /// <summary>Kotek w podglądzie śpi (animacja snu w tempie z ustawień); bez animacji snu pokazujemy idle.</summary>
     private void RefreshCatPreview()
     {
-        var idle = AnimationLibrary.Resolve("idle");
-        if (idle is null)
+        var clip = AnimationLibrary.Resolve("sleep") ?? AnimationLibrary.Resolve("idle");
+        if (clip is null)
         {
             _catPlayer.Stop();
             _catImage.Source = null;
             return;
         }
-        _ = _catPlayer.Play(idle, loop: true);
+
+        double speed = clip.Name == "sleep" ? Math.Clamp(App.Settings.SleepAnimSpeedPercent, 10, 100) / 100.0 : 1.0;
+        _ = _catPlayer.Play(clip, loop: true, speed: speed);
         UpdateCatShift();
     }
 
     private void UpdateCatShift()
     {
         double scale = Math.Max(1, App.Settings.CatSize / 64.0);
-        _catShift.Y = (App.Settings.BedCatOffset - 10) / scale;      // te same przeliczenia, co przy prawdziwym łóżeczku
+        _catShift.X = App.Settings.BedCatOffsetX / scale;            // te same przeliczenia co przy prawdziwym łóżeczku
+        _catShift.Y = (App.Settings.BedCatOffset - 10) / scale;
     }
 
     private void UseSelectedBed()

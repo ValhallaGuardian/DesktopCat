@@ -209,6 +209,14 @@ public static class DesktopLayer
         return _lastMenu;
     }
 
+    /// <summary>Okno przepuszcza kliknięcia i najechanie myszą do okien pod spodem (napisy przy kotku).</summary>
+    public static void SetClickThrough(Window w)
+    {
+        var h = new WindowInteropHelper(w).Handle;
+        if (h == IntPtr.Zero) return;
+        SetWindowLong(h, GWL_EXSTYLE, GetWindowLong(h, GWL_EXSTYLE) | 0x20 /*WS_EX_TRANSPARENT*/);
+    }
+
     /// <summary>Okno nie-aktywowalne (kotek) na chwilę staje się aktywowalne: bez tego menu WPF może się nie pokazać.</summary>
     public static void SetNoActivate(Window w, bool on)
     {

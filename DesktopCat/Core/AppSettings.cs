@@ -25,7 +25,15 @@ public sealed class AppSettings
     public int BedCatOffset { get; set; }                  // przesunięcie kotka na łóżeczku (DIP, dodatnie = niżej)
     public string? BedChoice { get; set; }                 // nazwa wybranego łóżeczka z biblioteki
     public Dictionary<string, string> AnimationChoices { get; set; } = new();   // miejsce animacji -> wybrany plik z biblioteki
-    public bool LibraryDefaultsApplied { get; set; }       // domyślne wybory z biblioteki ustawione raz przy pierwszym uruchomieniu
+    public bool LibraryDefaultsApplied { get; set; }       // (nieużywane od wersji z wyborem per miejsce; zostawione dla zgodności plików)
+    public List<string> ClearedSlots { get; set; } = new(); // miejsca, które użytkownik świadomie wyczyścił (nie ustawiamy im domyślnej animacji)
+    public bool BedCleared { get; set; }                   // użytkownik wybrał domyślne, rysowane łóżeczko
+    public string? CatName { get; set; }                   // imię kotka (etykieta po najechaniu kursorem)
+    public bool CatNameAsked { get; set; }                 // o imię pytamy raz przy pierwszym uruchomieniu
+    public int BubbleEverySeconds { get; set; } = 45;      // średni odstęp między dymkami "meoow" (0 = wyłączone)
+    public int SleepAnimSpeedPercent { get; set; } = 50;   // tempo animacji snu (50 = o połowę wolniej)
+    public int BedScalePercent { get; set; } = 100;        // rozmiar samego łóżeczka względem skali kotka
+    public int BedCatOffsetX { get; set; }                 // przesunięcie kotka na łóżeczku w poziomie (DIP, dodatnie = w prawo)       // domyślne wybory z biblioteki ustawione raz przy pierwszym uruchomieniu
     public int CatSize { get; set; } = 128;             // rozmiar kotka na ekranie (DIP); pixel art 64x64 wygląda najlepiej w 128
     public bool FolderAnimations { get; set; } = true;  // animacje z folderów Animations\
     public bool TrayPromoted { get; set; }              // ikona została już raz przypięta do paska (Win11)   // wpisy w menu prawego przycisku na pulpicie
