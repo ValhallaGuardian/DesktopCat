@@ -142,38 +142,66 @@ public sealed class FenceManager : IDisposable
     private int ApplyScan(HashSet<string> scan)
     {
         _present = scan;
+        var renames = new List<(string Old, string New)>();
+        while (_renames.TryDequeue(out var rename))
+            renames.Add(rename);
+
+        bool changed = ReconcileLayout(_layout, scan, renames, DateTime.UtcNow, out int added);
+        if (changed) { SaveSoon(); RefreshWindows(); }
+        return added;
+    }
+
+    internal static bool ReconcileLayout(
+        FenceLayout layout,
+        HashSet<string> scan,
+        IEnumerable<(string Old, string New)> renames,
+        DateTime now,
+        out int addedCount)
+    {
         bool changed = false;
-        int added = 0;
-        var now = DateTime.UtcNow;
+        addedCount = 0;
 
-        // 1) zmiany nazw: zachowaj przynależność do fence'a
-        while (_renames.TryDequeue(out var r))
-            foreach (var f in _layout.Fences)
-                for (int i = 0; i < f.Items.Count; i++)
-                    if (Eq(f.Items[i], r.Old) && scan.Contains(r.New)) { f.Items[i] = r.New; changed = true; }
-
-        // 2) ikony, których nie ma: "duchy" zostają 14 dni, potem znikają z modelu
-        var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var f in _layout.Fences)
+        foreach (var (oldPath, newPath) in renames)
         {
-            for (int i = f.Items.Count - 1; i >= 0; i--)
+            foreach (var fence in layout.Fences)
             {
-                var k = f.Items[i];
-                if (!assigned.Add(k)) { f.Items.RemoveAt(i); changed = true; continue; }   // duplikat w dwóch fence'ach
-
-                if (scan.Contains(k)) { if (_layout.Missing.Remove(k)) changed = true; }
-                else if (!_layout.Missing.TryGetValue(k, out var since)) { _layout.Missing[k] = now; changed = true; }
-                else if (now - since > TimeSpan.FromDays(14)) { f.Items.RemoveAt(i); _layout.Missing.Remove(k); changed = true; }
+                for (int i = 0; i < fence.Items.Count; i++)
+                {
+                    if (Eq(fence.Items[i], oldPath) && scan.Contains(newPath))
+                    {
+                        fence.Items[i] = newPath;
+                        changed = true;
+                    }
+                }
             }
         }
 
-        // 3) nowe ikony (nie w żadnym fence'u) -> domyślny fence "Kocia kuweta"
-        var def = DefaultFence;
-        foreach (var k in scan.OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
-            if (!assigned.Contains(k)) { def.Items.Add(k); added++; changed = true; }
+        var assigned = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var fence in layout.Fences)
+        {
+            for (int i = fence.Items.Count - 1; i >= 0; i--)
+            {
+                var key = fence.Items[i];
+                if (!assigned.Add(key)) { fence.Items.RemoveAt(i); changed = true; continue; }
 
-        if (changed) { SaveSoon(); RefreshWindows(); }
-        return added;
+                if (scan.Contains(key)) { if (layout.Missing.Remove(key)) changed = true; }
+                else if (!layout.Missing.TryGetValue(key, out var since)) { layout.Missing[key] = now; changed = true; }
+                else if (now - since > TimeSpan.FromDays(14)) { fence.Items.RemoveAt(i); layout.Missing.Remove(key); changed = true; }
+            }
+        }
+
+        var defaultFence = layout.Fences.First(fence => fence.IsDefault);
+        foreach (var key in scan.OrderBy(path => path, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!assigned.Contains(key))
+            {
+                defaultFence.Items.Add(key);
+                addedCount++;
+                changed = true;
+            }
+        }
+
+        return changed;
     }
 
     // ---------- okna ----------

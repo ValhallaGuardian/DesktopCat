@@ -485,7 +485,16 @@ public sealed class FenceWindow : Window
             ToolTip = Path.GetFileName(path),
             Visibility = Matches(path) ? Visibility.Visible : Visibility.Collapsed
         };
-        sp.Children.Add(new Image { Width = 32, Height = 32, Margin = new Thickness(0, 4, 0, 0), Source = IconCache.Get(path) });
+        var image = new Image { Width = 32, Height = 32, Margin = new Thickness(0, 4, 0, 0) };
+        image.Source = IconCache.GetOrLoad(path, loaded =>
+        {
+            if (loaded is null) return;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (IsLoaded) image.Source = loaded;
+            }));
+        });
+        sp.Children.Add(image);
         sp.Children.Add(new TextBlock
         {
             Text = FenceManager.DisplayName(path),

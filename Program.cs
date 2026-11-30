@@ -30,7 +30,24 @@ public static class Program
         {
             existing.Dispose();
             AllowSetForegroundWindow(0xFFFFFFFF);   // ASFW_ANY: ten proces dostał kliknięcie, więc oddaje prawo do pierwszego planu
-            try { EventWaitHandle.OpenExisting(EventName(command)).Set(); } catch { /* instancja jeszcze startuje */ }
+            for (var attempt = 0; attempt < 10; attempt++)
+            {
+                try
+                {
+                    using var ev = EventWaitHandle.OpenExisting(EventName(command));
+                    ev.Set();
+                    break;
+                }
+                catch (WaitHandleCannotBeOpenedException)
+                {
+                    Thread.Sleep(50);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error(ex);
+                    break;
+                }
+            }
             return 0;
         }
 

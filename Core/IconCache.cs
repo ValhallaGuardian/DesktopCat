@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -26,20 +27,72 @@ public static class IconCache
 
     private const uint SHGFI_ICON = 0x100, SHGFI_LARGEICON = 0x0, SHGFI_LINKOVERLAY = 0x8000;
 
+    private static readonly object Gate = new();
     private static readonly Dictionary<string, ImageSource?> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, List<Action<ImageSource?>>> InFlight = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly BlockingCollection<(string Key, string Path, string Ext)> Queue = new();
 
-    public static ImageSource? Get(string path)
+    static IconCache()
     {
-        bool isDir = Directory.Exists(path);
+        var worker = new Thread(WorkerLoop) { IsBackground = true, Name = "DesktopCat.IconLoader" };
+        worker.SetApartmentState(ApartmentState.STA);
+        worker.Start();
+    }
+
+    public static ImageSource? GetOrLoad(string path, Action<ImageSource?> onLoaded)
+    {
+        var (key, ext) = KeyFor(path);
+        lock (Gate)
+        {
+            if (Cache.TryGetValue(key, out var cached)) return cached;
+
+            if (InFlight.TryGetValue(key, out var callbacks))
+            {
+                callbacks.Add(onLoaded);
+            }
+            else
+            {
+                InFlight.Add(key, new List<Action<ImageSource?>> { onLoaded });
+                Queue.Add((key, path, ext));
+            }
+        }
+
+        return null;
+    }
+
+    private static (string Key, string Ext) KeyFor(string path)
+    {
+        var isDir = Directory.Exists(path);
         var ext = Path.GetExtension(path).ToLowerInvariant();
+        var perItem = isDir || ext is "" or ".exe" or ".lnk" or ".ico" or ".url" or ".msi" or ".appref-ms";
+        return (perItem ? path : "ext:" + ext, ext);
+    }
 
-        // programy, skróty i foldery mają własne ikony; reszta współdzieli ikonę po rozszerzeniu
-        bool perItem = isDir || ext is "" or ".exe" or ".lnk" or ".ico" or ".url" or ".msi" or ".appref-ms";
-        var key = perItem ? path : "ext:" + ext;
+    private static void WorkerLoop()
+    {
+        foreach (var (key, path, ext) in Queue.GetConsumingEnumerable())
+        {
+            ImageSource? icon = null;
+            try { icon = LoadNative(path, ext); }
+            catch (Exception ex) { Log.Error(ex); }
 
-        if (Cache.TryGetValue(key, out var cached)) return cached;
+            List<Action<ImageSource?>>? callbacks;
+            lock (Gate)
+            {
+                Cache[key] = icon;
+                if (!InFlight.Remove(key, out callbacks)) continue;
+            }
 
-        ImageSource? result = null;
+            foreach (var callback in callbacks)
+            {
+                try { callback(icon); }
+                catch (Exception ex) { Log.Error(ex); }
+            }
+        }
+    }
+
+    private static ImageSource? LoadNative(string path, string ext)
+    {
         try
         {
             uint flags = SHGFI_ICON | SHGFI_LARGEICON;
@@ -54,20 +107,21 @@ public static class IconCache
                     var src = Imaging.CreateBitmapSourceFromHIcon(
                         info.hIcon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
                     src.Freeze();
-                    result = src;
+                    return src;
                 }
-                finally { DestroyIcon(info.hIcon); }   // bez tego wyciekają uchwyty GDI
+                finally { DestroyIcon(info.hIcon); }
             }
         }
-        catch { /* brak ikony – pokażemy pusty obrazek */ }
-
-        Cache[key] = result;
-        return result;
+        catch (Exception ex) { Log.Error(ex); }
+        return null;
     }
 
     /// <summary>Bezpiecznik na tygodnie pracy: cache nie rośnie bez końca.</summary>
     public static void TrimIfLarge()
     {
-        if (Cache.Count > 500) Cache.Clear();
+        lock (Gate)
+        {
+            if (Cache.Count > 500) Cache.Clear();
+        }
     }
 }

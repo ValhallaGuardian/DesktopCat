@@ -25,7 +25,7 @@ public sealed class FenceLayout
     /// Ikony, których chwilowo nie ma na pulpicie. Zostają w swoim fence'u przez 14 dni, dzięki czemu
     /// instalator, który kasuje i odtwarza skrót, nie wyrzuca go z Twojego fence'a.
     /// </summary>
-    public Dictionary<string, DateTime> Missing { get; set; } = new();
+    public Dictionary<string, DateTime> Missing { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public static class FenceStore

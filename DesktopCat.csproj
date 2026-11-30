@@ -27,6 +27,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Remove="DesktopCat.Tests\**\*.cs" />
+    <InternalsVisibleTo Include="DesktopCat.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- szablon WPF nie dodaje System.IO do domyślnych usingów -->
     <Using Include="System.IO" />
     <!-- ikona zasobnika korzysta z System.Drawing.Icon; wcześniej dociągał ją pakiet H.NotifyIcon -->

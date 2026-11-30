@@ -7,6 +7,7 @@ namespace DesktopCat;
 public partial class App : Application
 {
     private Mutex? _mutex;
+    private bool _ownsInstance;
     private TrayIcon? _tray;
     private readonly List<string> _startupErrors = new();
     private readonly List<RegisteredWaitHandle> _waits = new();
@@ -36,6 +37,7 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        _ownsInstance = true;
 
         // Ikony pulpitu MUSZĄ wrócić, cokolwiek się stanie z programem
         AppDomain.CurrentDomain.ProcessExit += (_, _) => DesktopIcons.Restore();
@@ -45,13 +47,13 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, a) => { DesktopIcons.Restore(); Log.Error(a.ExceptionObject as Exception); };
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error(a.Exception); a.SetObserved(); };
 
+        Step("polecenia z menu pulpitu", StartCommandListener);
         Settings = AppSettings.Load();
         Log.Info($"Start: wersja {typeof(App).Assembly.GetName().Version}, plik {Environment.ProcessPath}");
         Step("autostart", () => Autostart.Set(Settings.Autostart));
         Step("foldery animacji", AnimationLibrary.EnsureFolders);
         Step("biblioteka animacji", LibraryCatalog.SyncAtStartup);
         Step("menu pulpitu", () => ShellVerbs.Register(Settings.DesktopMenu));
-        Step("polecenia z menu pulpitu", StartCommandListener);
 
         // Kotek najpierw: ma się pojawić nawet wtedy, gdy zawiedzie reszta
         try
@@ -129,13 +131,22 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        if (!_ownsInstance)
+        {
+            _mutex?.Dispose();
+            base.OnExit(e);
+            return;
+        }
+
         // Ikony pulpitu wracają jako pierwsze; błąd w kolejnych krokach nie może tego pominąć
         try { DesktopIcons.Restore(); } catch (Exception ex) { Log.Error(ex); }
         try { Fences?.Dispose(); } catch (Exception ex) { Log.Error(ex); }
         try { foreach (var w in _waits) w.Unregister(null); foreach (var ev in _events) ev.Dispose(); } catch (Exception ex) { Log.Error(ex); }
         try { DesktopLayer.StopDesktopWatcher(); } catch (Exception ex) { Log.Error(ex); }
         try { _tray?.Dispose(); } catch (Exception ex) { Log.Error(ex); }
-        try { DesktopIcons.Restore(); } catch { }   // jeszcze raz, na wypadek gdyby Eksplorer coś w międzyczasie zmienił
+        try { DesktopIcons.Restore(); } catch (Exception ex) { Log.Error(ex); }
+        try { _mutex?.ReleaseMutex(); } catch (Exception ex) { Log.Error(ex); }
+        _ownsInstance = false;
         _mutex?.Dispose();
         base.OnExit(e);
     }
