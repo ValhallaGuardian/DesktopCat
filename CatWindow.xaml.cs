@@ -22,6 +22,7 @@ public partial class CatWindow : Window
     private readonly DispatcherTimer _raiseTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     private readonly Random _rng = new();
     private static SoundPlayer? _meow;
+    private static bool _meowMissing;
 
     private bool _busy, _placed, _carried, _sleeping, _behaviorActive;
     private int _activity;                                  // numer bieżącej aktywności; zmiana unieważnia czekające kontynuacje
@@ -576,7 +577,7 @@ public partial class CatWindow : Window
         App.Notify("Cofnięto", n == 0 ? "Nie ma czego cofać." : $"Przywrócono plików: {n}.");
     }
 
-    private void OnSettings(object sender, RoutedEventArgs e) => new SettingsWindow().ShowDialog();
+    private void OnSettings(object sender, RoutedEventArgs e) => SettingsWindow.ShowOrActivate();
     private void OnPersonalization(object sender, RoutedEventArgs e) => App.Guard("Personalizacja", PersonalizationWindow.ShowOrActivate);
     private void OnHide(object sender, RoutedEventArgs e) => App.ToggleCat();
     private void OnExit(object sender, RoutedEventArgs e) => Application.Current.Shutdown();
@@ -611,12 +612,17 @@ public partial class CatWindow : Window
     private static void PlayMeow()
     {
         if (!App.Settings.Sound) return;
+        if (_meowMissing) { SystemSounds.Asterisk.Play(); return; }
         try
         {
             _meow ??= new SoundPlayer(Application.GetResourceStream(
                 new Uri("pack://application:,,,/Assets/meow.wav")).Stream);
             _meow.Play(); // asynchroniczne, nie blokuje UI
         }
-        catch { SystemSounds.Asterisk.Play(); }   // brak pliku -> dźwięk systemowy
+        catch
+        {
+            _meowMissing = true;
+            SystemSounds.Asterisk.Play();   // brak pliku -> dźwięk systemowy
+        }
     }
 }

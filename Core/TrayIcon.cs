@@ -178,7 +178,6 @@ public sealed class TrayIcon : IDisposable
         {
             var exe = Environment.ProcessPath;
             if (exe is null) return false;
-            var name = Path.GetFileName(exe);
 
             using var root = Registry.CurrentUser.OpenSubKey(@"Control Panel\NotifyIconSettings", writable: true);
             if (root is null) return false;                                        // starszy Windows: nie ma takiego ustawienia
@@ -186,7 +185,8 @@ public sealed class TrayIcon : IDisposable
             foreach (var sub in root.GetSubKeyNames())
             {
                 using var k = root.OpenSubKey(sub, writable: true);
-                if (k?.GetValue("ExecutablePath") is string path && path.EndsWith(name, StringComparison.OrdinalIgnoreCase))
+                if (k?.GetValue("ExecutablePath") is string path &&
+                    string.Equals(path, exe, StringComparison.OrdinalIgnoreCase))
                 {
                     k.SetValue("IsPromoted", 1, RegistryValueKind.DWord);
                     Log.Info("Zasobnik: ikona oznaczona jako przypięta do paska");

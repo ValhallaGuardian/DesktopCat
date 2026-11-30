@@ -42,6 +42,7 @@ public sealed class FenceWindow : Window
     private readonly TextBox _search;
     private readonly List<(Thumb Thumb, bool Vertical)> _handles = new();
     private readonly HashSet<string> _selected = new(StringComparer.OrdinalIgnoreCase);
+    private DispatcherTimer? _spotlightTimer;
 
     private List<string> _keys = new();
     private string _filter = "";
@@ -633,9 +634,17 @@ public sealed class FenceWindow : Window
         EnsureOnScreen();
         DesktopLayer.Raise(this, true);
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
-        timer.Tick += (_, _) => { timer.Stop(); DesktopLayer.Raise(this, false); };
-        timer.Start();
+        if (_spotlightTimer is null)
+        {
+            _spotlightTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+            _spotlightTimer.Tick += (_, _) =>
+            {
+                _spotlightTimer.Stop();
+                DesktopLayer.Raise(this, false);
+            };
+        }
+        _spotlightTimer.Stop();
+        _spotlightTimer.Start();
     }
 
     private void RefreshSelection()

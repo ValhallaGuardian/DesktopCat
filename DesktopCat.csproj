@@ -32,6 +32,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>DesktopCat.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- szablon WPF nie dodaje System.IO do domyślnych usingów -->
     <Using Include="System.IO" />
     <!-- ikona zasobnika korzysta z System.Drawing.Icon; wcześniej dociągał ją pakiet H.NotifyIcon -->

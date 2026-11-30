@@ -5,7 +5,20 @@ namespace DesktopCat;
 
 public sealed class SettingsWindow : Window
 {
-    public SettingsWindow()
+    private static SettingsWindow? _instance;
+
+    public static void ShowOrActivate()
+    {
+        if (_instance is null)
+        {
+            _instance = new SettingsWindow();
+            _instance.Closed += (_, _) => _instance = null;
+            _instance.Show();
+        }
+        DesktopLayer.ForceForeground(_instance);
+    }
+
+    private SettingsWindow()
     {
         Title = "Ustawienia kotka";
         Width = 400;

@@ -167,7 +167,7 @@ public sealed class FenceManager : IDisposable
             {
                 for (int i = 0; i < fence.Items.Count; i++)
                 {
-                    if (Eq(fence.Items[i], oldPath) && scan.Contains(newPath))
+                    if (Eq(fence.Items[i], oldPath))
                     {
                         fence.Items[i] = newPath;
                         changed = true;

@@ -33,13 +33,15 @@ public static class FenceStore
     private static string FilePath => Path.Combine(AppSettings.Dir, "fences.json");
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
-    public static FenceLayout Load()
+    public static FenceLayout Load() => Load(FilePath);
+
+    internal static FenceLayout Load(string path)
     {
         try
         {
-            if (File.Exists(FilePath))
+            if (File.Exists(path))
             {
-                var layout = JsonSerializer.Deserialize<FenceLayout>(File.ReadAllText(FilePath));
+                var layout = JsonSerializer.Deserialize<FenceLayout>(File.ReadAllText(path));
                 if (layout is not null)
                 {
                     layout.Missing = new Dictionary<string, DateTime>(layout.Missing, StringComparer.OrdinalIgnoreCase);
@@ -50,20 +52,22 @@ public static class FenceStore
         catch (Exception ex)
         {
             Log.Error(ex);
-            try { File.Copy(FilePath, FilePath + ".bad", overwrite: true); } catch { }   // uszkodzony plik zachowujemy
+            try { File.Copy(path, path + ".bad", overwrite: true); } catch { }   // uszkodzony plik zachowujemy
         }
         return new FenceLayout { Missing = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase) };
     }
 
     /// <summary>Zapis atomowy: najpierw plik tymczasowy, potem podmiana (brak uszkodzeń przy zaniku prądu).</summary>
-    public static void Save(FenceLayout layout)
+    public static void Save(FenceLayout layout) => Save(layout, FilePath);
+
+    internal static void Save(FenceLayout layout, string path)
     {
         try
         {
-            Directory.CreateDirectory(AppSettings.Dir);
-            var tmp = FilePath + ".tmp";
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var tmp = path + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(layout, Options));
-            File.Move(tmp, FilePath, overwrite: true);
+            File.Move(tmp, path, overwrite: true);
         }
         catch (Exception ex) { Log.Error(ex); }
     }

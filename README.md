@@ -1,7 +1,13 @@
 # DesktopCat 🐱
 
-Lekka aplikacja WPF (.NET 8) – kotek na pulpicie, który sprząta ikony do 3 grup
-(Dokumenty / Multimedia / Aplikacje) i pokazuje je w okienkach "fence".
+Lekka aplikacja WPF (.NET 8) – kotek na pulpicie z wirtualnymi fence'ami,
+w których można dowolnie grupować ikony. Domyślny fence ma nazwę "Kocia kuweta".
+
+## Pobieranie i pierwsze uruchomienie
+Gotowe wydania są dostępne w sekcji GitHub Releases. Pobierz i rozpakuj ZIP,
+a następnie uruchom `DesktopCat.exe`. Dla pliku .exe, który nie ma podpisu
+wydawcy, Windows SmartScreen może najpierw wyświetlić ostrzeżenie; sprawdź
+źródło pobrania i wybierz opcję uruchomienia wydań pobranych z tego repozytorium.
 
 ## Budowanie
     dotnet build
@@ -35,7 +41,7 @@ Wymagane: Windows 10/11, .NET 8 SDK.
 - Trasa jest sprawdzana z góry: musi w całości prowadzić po monitorach (bez "pustki" między ekranami o różnym układzie).
   Jeśli się nie da – kotek zostaje i próbuje później.
 - Spacer przerywa: złapanie kotka, menu, "Posprzątaj", pauza, ukrycie, zmiana monitorów, ustawienie "Kotek spaceruje" (wył.).
-- Gra/film/prezentacja na pełnym ekranie = brak spacerów (SHQueryUserNotificationState).
+- Gra/film/prezentacja na pełnym ekranie = brak spacerów (okno pierwszoplanowe musi pokrywać cały obszar monitora).
 - CPU: w bezruchu jeden timer raz na 20–60 s; timer 30 fps tylko podczas spaceru.
 
 ## Diagnostyka
@@ -49,8 +55,7 @@ Wymagane: Windows 10/11, .NET 8 SDK.
 - Gdy pojawia się okno aplikacji: wracają na dół, pod okna i pod pełny ekran.
 
 ## Uwagi do budowania
-- TargetFramework: net8.0-windows10.0.17763.0 (pakiet H.NotifyIcon.Wpf wymaga tej wersji platformy; bez tego NuGet
-  wybiera zasób dla .NET Framework i pokazuje ostrzeżenie NU1701).
+- TargetFramework: net8.0-windows10.0.17763.0.
 - Publikacja: bin\\Release\\net8.0-windows10.0.17763.0\\win-x64\\publish\\
 - Rozpakowuj ZIP do CZYSTEGO folderu: stare pliki z poprzednich wersji (np. Core\\DesktopOrganizer.cs, Core\\FileClassifier.cs)
   powodują konflikty typów.
@@ -72,7 +77,8 @@ Wymagane: Windows 10/11, .NET 8 SDK.
   Po usunięciu fence'a ikony trafiają do Kociej kuwety.
 - Prawy klik na ikonie w fence'u = systemowe menu powłoki (IContextMenu) + pozycje: Przenieś do fence'a, Zmień nazwę, Pokaż w Eksploratorze.
   Wyłączalne w ustawieniach (wtedy menu zapasowe).
-- Okna dialogowe (nazwa fence'a) wymuszają fokus klawiatury (AttachThreadInput + AllowSetForegroundWindow dla poleceń z menu pulpitu).
+- Okna dialogowe i okna ustawień wymuszają fokus przez DesktopLayer.ForceForeground; polecenia z menu pulpitu przekazują
+  procesowi kotka prawo do przejęcia pierwszego planu przez AllowSetForegroundWindow.
 
 ## Zasobnik (własna implementacja)
 - Ikona w zasobniku to Shell_NotifyIcon z natywnym menu (Core/TrayIcon.cs); pakiet H.NotifyIcon został usunięty.

@@ -113,7 +113,9 @@ public partial class App : Application
             _events.Add(ev);
             var cmd = command;
             _waits.Add(ThreadPool.RegisterWaitForSingleObject(ev,
-                (_, _) => Dispatcher.BeginInvoke(new Action(() => RunCommand(cmd))),
+                (_, _) => Dispatcher.BeginInvoke(
+                    new Action(() => RunCommand(cmd)),
+                    System.Windows.Threading.DispatcherPriority.ApplicationIdle),
                 null, Timeout.Infinite, executeOnlyOnce: false));
         }
     }
@@ -228,7 +230,7 @@ public partial class App : Application
         }),
         new("Fence'e włączone", () => SetFencesEnabled(!Settings.FencesEnabled), Checked: Settings.FencesEnabled),
         new("", Separator: true),
-        new("Ustawienia…", () => new SettingsWindow().ShowDialog()),
+        new("Ustawienia…", SettingsWindow.ShowOrActivate),
         new("Informacje…", AboutWindow.ShowOrActivate),
         new("", Separator: true),
         new("Zamknij", () => Shutdown()),

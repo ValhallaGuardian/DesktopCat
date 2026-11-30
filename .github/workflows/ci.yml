@@ -2,14 +2,24 @@ name: Build & Test
 
 on:
   push:
+    branches: [ main, master ]
   pull_request:
 
 jobs:
-  build:
+  build-and-test:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
-      - run: dotnet test DesktopCat.sln -c Release
+          dotnet-version: '8.0.x'
+
+      - name: Run unit tests
+        run: dotnet test DesktopCat.Tests/DesktopCat.Tests.csproj -c Release --verbosity normal
+
+      - name: Verify single-file publish
+        run: dotnet publish DesktopCat.csproj -c Release -o ./artifacts/publish

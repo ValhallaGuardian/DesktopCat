@@ -33,11 +33,11 @@ public sealed class AppSettings
     public int BubbleEverySeconds { get; set; } = 45;      // średni odstęp między dymkami "meoow" (0 = wyłączone)
     public int SleepAnimSpeedPercent { get; set; } = 50;   // tempo animacji snu (50 = o połowę wolniej)
     public int BedScalePercent { get; set; } = 100;        // rozmiar samego łóżeczka względem skali kotka
-    public int BedCatOffsetX { get; set; }                 // przesunięcie kotka na łóżeczku w poziomie (DIP, dodatnie = w prawo)       // domyślne wybory z biblioteki ustawione raz przy pierwszym uruchomieniu
-    public int CatSize { get; set; } = 128;             // rozmiar kotka na ekranie (DIP); pixel art 64x64 wygląda najlepiej w 128
-    public bool FolderAnimations { get; set; } = true;  // animacje z folderów Animations\
-    public bool TrayPromoted { get; set; }              // ikona została już raz przypięta do paska (Win11)   // wpisy w menu prawego przycisku na pulpicie
-    public bool FencesEnabled { get; set; } = true;   // fence'e włączone = ikony pulpitu ukryte          // spacerki po monitorach
+    public int BedCatOffsetX { get; set; }                 // przesunięcie kotka na łóżeczku w poziomie (DIP, dodatnie = w prawo)
+    public int CatSize { get; set; } = 128;                // rozmiar kotka na ekranie (DIP); pixel art 64x64 wygląda najlepiej w 128
+    public bool FolderAnimations { get; set; } = true;    // animacje z folderów Animations\
+    public bool TrayPromoted { get; set; }                 // ikona została już raz przypięta do paska (Win11)
+    public bool FencesEnabled { get; set; } = true;       // fence'e włączone = ikony pulpitu ukryte
     public bool CatVisible { get; set; } = true;
 
     public static string Dir => Path.Combine(
