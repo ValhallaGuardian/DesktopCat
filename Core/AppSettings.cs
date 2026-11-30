@@ -52,6 +52,7 @@ public sealed class AppSettings
 
     public void Save()
     {
+        if (App.IsUninstalling) return;
         try
         {
             Directory.CreateDirectory(Dir);

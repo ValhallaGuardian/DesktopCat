@@ -180,9 +180,14 @@ public sealed class BedWindow : Window
             var file = Path.Combine(AppSettings.Dir, "bed.png");
             if (File.Exists(file))
             {
+                int width;
+                using (var stream = File.OpenRead(file))
+                    width = BitmapDecoder.Create(stream, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None).Frames[0].PixelWidth;
+
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
+                if (width > 512) bmp.DecodePixelWidth = 512;
                 bmp.UriSource = new Uri(file);
                 bmp.EndInit();
                 bmp.Freeze();

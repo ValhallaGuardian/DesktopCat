@@ -104,8 +104,18 @@ public sealed class SettingsWindow : Window
             Margin = new Thickness(0, 4, 0, 0)
         });
 
+        var uninstall = new Button
+        {
+            Content = "Wyczyść wpisy z systemu i zamknij…",
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(10, 4, 10, 4),
+            Margin = new Thickness(0, 12, 0, 0)
+        };
+        uninstall.Click += (_, _) => App.UninstallAndExit(this);
+        panel.Children.Add(uninstall);
+
         Content = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        Closed += (_, _) => App.Settings.Save();                     // suwak zmienia ustawienia na żywo, zapis na końcu
+        Closed += (_, _) => { if (!App.IsUninstalling) App.Settings.Save(); }; // suwak zmienia ustawienia na żywo, zapis na końcu
     }
 
     private static TextBlock Header(string text) => new()

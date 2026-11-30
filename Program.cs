@@ -14,6 +14,14 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Contains("--uninstall"))
+        {
+            Autostart.Set(false);
+            ShellVerbs.Register(false);
+            DesktopIcons.Restore();
+            return 0;
+        }
+
         // Tryb pomocniczy (bez WPF, kilkanaście MB): czeka na koniec głównego procesu i przywraca ikony pulpitu.
         // Dzięki temu ikony wracają także wtedy, gdy kotek zostanie zabity w Menedżerze zadań albo się wywróci.
         if (args.Length >= 2 && args[0] == "--watch" && int.TryParse(args[1], out int pid))

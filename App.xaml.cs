@@ -8,6 +8,7 @@ public partial class App : Application
 {
     private Mutex? _mutex;
     private bool _ownsInstance;
+    private bool _deleteAppDataOnExit;
     private TrayIcon? _tray;
     private readonly List<string> _startupErrors = new();
     private readonly List<RegisteredWaitHandle> _waits = new();
@@ -21,6 +22,7 @@ public partial class App : Application
     public static FenceManager? Fences { get; private set; }
     public static CatWindow Cat { get; private set; } = null!;
     public static BedWindow? Bed { get; private set; }
+    public static bool IsUninstalling { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -147,6 +149,11 @@ public partial class App : Application
         try { DesktopLayer.StopDesktopWatcher(); } catch (Exception ex) { Log.Error(ex); }
         try { _tray?.Dispose(); } catch (Exception ex) { Log.Error(ex); }
         try { DesktopIcons.Restore(); } catch (Exception ex) { Log.Error(ex); }
+        if (_deleteAppDataOnExit)
+        {
+            try { if (Directory.Exists(AppSettings.Dir)) Directory.Delete(AppSettings.Dir, recursive: true); }
+            catch (Exception ex) { Log.Error(ex); }
+        }
         try { _mutex?.ReleaseMutex(); } catch (Exception ex) { Log.Error(ex); }
         _ownsInstance = false;
         _mutex?.Dispose();
@@ -191,6 +198,27 @@ public partial class App : Application
     /// <summary>Nieinwazyjne powiadomienie (balon przy zasobniku).</summary>
     public static void Notify(string title, string message)
         => (Current as App)?._tray?.ShowBalloon(title, message);
+
+    public static void UninstallAndExit(Window owner)
+    {
+        var confirm = MessageBox.Show(owner,
+            "Czy usunąć wpisy DesktopCat z autostartu i menu prawego przycisku na pulpicie oraz zamknąć program?\n\n" +
+            "Ikony pulpitu zostaną przywrócone. Pliki na pulpicie pozostaną nietknięte.",
+            "Wyczyść wpisy systemowe", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        var clearData = MessageBox.Show(owner,
+            $"Czy usunąć także folder z ustawieniami, układem fence'ów i logami?\n({AppSettings.Dir})",
+            "Usunąć dane aplikacji?", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+        IsUninstalling = true;
+        (Current as App)!._deleteAppDataOnExit = clearData == MessageBoxResult.Yes;
+
+        Autostart.Set(false);
+        ShellVerbs.Register(false);
+        DesktopIcons.Restore();
+        Current.Shutdown();
+    }
 
     /// <summary>Uruchamia akcję tak, żeby błąd był widoczny (okno + log), a nie połknięty po cichu.</summary>
     public static void Guard(string what, Action action)

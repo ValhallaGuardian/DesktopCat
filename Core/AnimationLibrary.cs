@@ -283,16 +283,27 @@ public static class AnimationLibrary
             double best = 1;
             foreach (var frame in frames)
             {
-                var rgba = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+                var rgba = frame.Format == PixelFormats.Bgra32
+                    ? frame
+                    : new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
                 int w = rgba.PixelWidth, h = rgba.PixelHeight, stride = w * 4;
-                var buffer = new byte[stride * h];
-                rgba.CopyPixels(buffer, stride, 0);
-
-                for (int y = 0; y < h; y++)
+                int size = stride * h;
+                var buffer = System.Buffers.ArrayPool<byte>.Shared.Rent(size);
+                try
                 {
-                    bool any = false;
-                    for (int x = 0; x < w && !any; x++) any = buffer[y * stride + x * 4 + 3] > 16;
-                    if (any) { best = Math.Min(best, (double)y / h); break; }
+                    rgba.CopyPixels(buffer, stride, 0);
+                    for (int y = 0; y < h; y++)
+                    {
+                        bool any = false;
+                        int rowOffset = y * stride;
+                        for (int x = 0; x < w && !any; x++)
+                            any = buffer[rowOffset + x * 4 + 3] > 16;
+                        if (any) { best = Math.Min(best, (double)y / h); break; }
+                    }
+                }
+                finally
+                {
+                    System.Buffers.ArrayPool<byte>.Shared.Return(buffer);
                 }
             }
             return best >= 1 ? 0.15 : Math.Clamp(best, 0, 0.9);

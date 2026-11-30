@@ -79,7 +79,7 @@ public static class IconCache
             List<Action<ImageSource?>>? callbacks;
             lock (Gate)
             {
-                Cache[key] = icon;
+                if (icon is not null) Cache[key] = icon;
                 if (!InFlight.Remove(key, out callbacks)) continue;
             }
 

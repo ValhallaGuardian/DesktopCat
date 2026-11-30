@@ -56,7 +56,7 @@ public sealed class FenceManager : IDisposable
     {
         SystemEvents.UserPreferenceChanged -= OnPrefs;   // statyczny event – inaczej wyciek
         _debounce.Stop(); _keeper.Stop();
-        if (_saveTimer.IsEnabled) { _saveTimer.Stop(); FenceStore.Save(_layout); }   // dopisz niezapisane zmiany
+        if (!App.IsUninstalling && _saveTimer.IsEnabled) { _saveTimer.Stop(); FenceStore.Save(_layout); }   // dopisz niezapisane zmiany
         foreach (var w in _watchers) w.Dispose();
         foreach (var w in _windows.Values) w.Close();
     }
@@ -410,7 +410,12 @@ public sealed class FenceManager : IDisposable
     // ---------- zapis ----------
 
     /// <summary>Zapis z opóźnieniem 800 ms: seria zmian (np. rozciąganie okna) to jeden zapis.</summary>
-    public void SaveSoon() { _saveTimer.Stop(); _saveTimer.Start(); }
+    public void SaveSoon()
+    {
+        if (App.IsUninstalling) return;
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
 
     public void NotifyChanged() => SaveSoon();
 

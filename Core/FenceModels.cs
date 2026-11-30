@@ -62,6 +62,7 @@ public static class FenceStore
 
     internal static void Save(FenceLayout layout, string path)
     {
+        if (App.IsUninstalling) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
