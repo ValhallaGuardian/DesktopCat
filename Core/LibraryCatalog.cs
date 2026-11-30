@@ -9,7 +9,7 @@ public sealed record LibraryItem(string Category, string Name, string FileName, 
 /// <summary>
 /// Biblioteka animacji i łóżeczek wbudowana w program. Przed zbudowaniem wrzucasz pliki do folderów projektu
 /// Library\idle, walk, sleep, carried, events, beds (opcjonalnie obok pliku Nazwa.png plik Nazwa.json z ustawieniami animacji).
-/// W Personalizacji użytkownik wybiera pozycje; wybrany plik jest kopiowany do folderu animacji w %LOCALAPPDATA%\DesktopCat\.
+/// W Personalizacji użytkownik wybiera pozycje; wybrane animacje i łóżeczko są kopiowane do %LOCALAPPDATA%\DesktopCat\.
 /// </summary>
 public static class LibraryCatalog
 {
@@ -188,15 +188,6 @@ public static class LibraryCatalog
         using (var target = File.Create(BedFile))
             source.CopyTo(target);
         App.Settings.BedChoice = item.FileName;
-        App.Settings.BedCleared = false;
-        App.Settings.Save();
-    }
-
-    public static void ApplyBedFile(string path)
-    {
-        Directory.CreateDirectory(AppSettings.Dir);
-        File.Copy(path, BedFile, overwrite: true);
-        App.Settings.BedChoice = "plik:" + Path.GetFileName(path);
         App.Settings.BedCleared = false;
         App.Settings.Save();
     }

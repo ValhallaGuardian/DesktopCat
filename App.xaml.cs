@@ -10,6 +10,8 @@ public partial class App : Application
     private bool _ownsInstance;
     private bool _deleteAppDataOnExit;
     private TrayIcon? _tray;
+    private int _consecutiveUiErrors;
+    private DateTime _lastUiErrorUtc = DateTime.MinValue;
     private readonly List<string> _startupErrors = new();
     private readonly List<RegisteredWaitHandle> _waits = new();
     private readonly List<EventWaitHandle> _events = new();
@@ -45,7 +47,23 @@ public partial class App : Application
         AppDomain.CurrentDomain.ProcessExit += (_, _) => DesktopIcons.Restore();
 
         // Stabilność 7+ dni: żaden wyjątek w trakcie pracy nie może zabić procesu
-        DispatcherUnhandledException += (_, a) => { Log.Error(a.Exception); a.Handled = true; };
+        DispatcherUnhandledException += (_, a) =>
+        {
+            Log.Error(a.Exception);
+            var now = DateTime.UtcNow;
+            _consecutiveUiErrors = (now - _lastUiErrorUtc).TotalSeconds < 2 ? _consecutiveUiErrors + 1 : 1;
+            _lastUiErrorUtc = now;
+
+            if (_consecutiveUiErrors <= 10)
+            {
+                a.Handled = true;
+            }
+            else
+            {
+                DesktopIcons.Restore();
+                a.Handled = false;
+            }
+        };
         AppDomain.CurrentDomain.UnhandledException += (_, a) => { DesktopIcons.Restore(); Log.Error(a.ExceptionObject as Exception); };
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error(a.Exception); a.SetObserved(); };
 

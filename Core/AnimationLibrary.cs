@@ -447,6 +447,5 @@ Przyklad: jeden arkusz z 3 wierszami animacji po 8 klatek 64x64; w folderze walk
 Pamiec: animacje idle, walk, sleep i carried sa trzymane w pamieci (zdarzenia tylko na czas odtwarzania).
 Zwykle klatki szersze niz 192 px sa zmniejszane przy wczytywaniu; arkusze sa wczytywane w pelnej rozdzielczosci.
 
-Wlasna grafika lozeczka: wrzuc plik bed.png do folderu nadrzednego (%LOCALAPPDATA%\DesktopCat\).
 ";
 }

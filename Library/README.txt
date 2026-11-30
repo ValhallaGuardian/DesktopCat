@@ -2,8 +2,8 @@ BIBLIOTEKA ANIMACJI I LOZECZEK
 ==============================
 
 Przed zbudowaniem programu (dotnet publish) wrzuc pliki do ponizszych folderow. Wszystko z tego folderu zostanie
-WBUDOWANE w program, a w oknie "Personalizacja" uzytkownik wybierze z tego swoje animacje i lozeczko.
-Wybrany plik jest kopiowany do %LOCALAPPDATA%\DesktopCat\Animations\ (lozeczko: do %LOCALAPPDATA%\DesktopCat\bed.png).
+WBUDOWANE w program, a w oknie "Personalizacja" uzytkownik wybierze z tego animacje i lozeczko.
+Wybrane animacje sa kopiowane do %LOCALAPPDATA%\DesktopCat\Animations\, a lozeczko do %LOCALAPPDATA%\DesktopCat\bed.png.
 
   idle\      animacje stania w miejscu                       -> miejsce "Stanie w miejscu (idle)"
   walk\      animacje chodu / biegu                          -> miejsce "Chod / bieg"

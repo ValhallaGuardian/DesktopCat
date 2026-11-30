@@ -4,10 +4,10 @@ Lekka aplikacja WPF (.NET 8) – kotek na pulpicie z wirtualnymi fence'ami,
 w których można dowolnie grupować ikony. Domyślny fence ma nazwę "Kocia kuweta".
 
 ## Pobieranie i pierwsze uruchomienie
-Gotowe wydania są dostępne w sekcji GitHub Releases. Pobierz i rozpakuj ZIP,
-a następnie uruchom `DesktopCat.exe`. Dla pliku .exe, który nie ma podpisu
-wydawcy, Windows SmartScreen może najpierw wyświetlić ostrzeżenie; sprawdź
-źródło pobrania i wybierz opcję uruchomienia wydań pobranych z tego repozytorium.
+Pobierz ZIP z najnowszego wydania w sekcji [GitHub Releases](https://github.com/ValhallaGuardian/DesktopCat/releases),
+rozpakuj go do wybranego folderu i uruchom `DesktopCat.exe` — instalacja ani uprawnienia administratora nie są wymagane.
+Windows SmartScreen może wyświetlić ostrzeżenie, ponieważ plik nie jest podpisany; przed uruchomieniem sprawdź,
+czy pobierasz go z sekcji Releases tego repozytorium.
 
 ## Budowanie
     dotnet build
@@ -94,7 +94,7 @@ Wymagane: Windows 10/11, .NET 8 SDK.
   animacja zdarzenia (losowa niepusta z event1..5, co jakiś czas podczas stania w miejscu).
 - Co 20-60 s planista losuje: drzemka (gdy minął czas), animacja zdarzenia (35%), albo spacer.
 - Łóżeczko dla kota: obiekt na pulpicie (przeciągalny, pamiętany). Kotek co 12-25 min idzie do niego i śpi 40-120 s.
-  Własna grafika: bed.png w %LOCALAPPDATA%\\DesktopCat\\.
+  Można wybrać łóżeczko z wbudowanej biblioteki albo przywrócić rysowane domyślne.
 - Fence'e: półprzezroczyste tło (suwak 0-85% w ustawieniach), wyszukiwarka plików w rozwiniętym fence'u,
   płynna animacja zwijania/rozwijania, zmiana rozmiaru za krawędzie i rogi.
 - Warstwy okien pulpitu: fence'e < łóżeczko < kotek (wszystkie pod oknami aplikacji).

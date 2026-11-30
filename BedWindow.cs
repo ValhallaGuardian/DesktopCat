@@ -10,7 +10,7 @@ namespace DesktopCat;
 
 /// <summary>
 /// Łóżeczko dla kota: mały obiekt na pulpicie, który można przeciągać. Kotek co jakiś czas idzie do niego spać.
-/// Własna grafika: plik bed.png w %LOCALAPPDATA%\DesktopCat\ albo Assets\bed.png. Bez nich rysujemy łóżeczko w kodzie.
+/// Grafika pochodzi z wybranej pozycji biblioteki; bez niej rysujemy łóżeczko w kodzie.
 /// </summary>
 public sealed class BedWindow : Window
 {

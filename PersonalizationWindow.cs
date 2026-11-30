@@ -427,11 +427,9 @@ public sealed class PersonalizationWindow : Window
 
         _useBedButton = MakeButton("✔ Użyj tego łóżeczka", () => App.Guard("Wybór łóżeczka", UseSelectedBed), accent: true);
         var defaultButton = MakeButton("Domyślne", () => App.Guard("Łóżeczko", UseDefaultBed));
-        var addButton = MakeButton("Dodaj z pliku…", () => App.Guard("Dodawanie łóżeczka", AddBedFromFile));
         var buttons = new WrapPanel();
         buttons.Children.Add(_useBedButton);
         buttons.Children.Add(defaultButton);
-        buttons.Children.Add(addButton);
         right.Children.Add(buttons);
         right.Children.Add(_bedStatus);
 
@@ -478,7 +476,7 @@ public sealed class PersonalizationWindow : Window
 
         _useBedButton.IsEnabled = beds.Count > 0;
         if (beds.Count == 0)
-            _bedStatus.Text = "Biblioteka nie ma jeszcze łóżeczek. Dodaj pliki PNG do folderu Library\\beds w projekcie przed zbudowaniem programu albo użyj „Dodaj z pliku…”.";
+            _bedStatus.Text = "Biblioteka nie ma jeszcze łóżeczek. Dodaj pliki PNG do folderu Library\\beds w projekcie przed zbudowaniem programu.";
     }
 
     private void PreviewBed()
@@ -554,14 +552,6 @@ public sealed class PersonalizationWindow : Window
     {
         LibraryCatalog.ClearBed();
         AfterBedChange("Przywrócono domyślne, rysowane łóżeczko.");
-    }
-
-    private void AddBedFromFile()
-    {
-        var dialog = new OpenFileDialog { Filter = "Obrazy (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp", Title = "Wybierz obrazek łóżeczka" };
-        if (dialog.ShowDialog(this) != true) return;
-        LibraryCatalog.ApplyBedFile(dialog.FileName);
-        AfterBedChange($"Dodano własne łóżeczko: {System.IO.Path.GetFileName(dialog.FileName)}.");
     }
 
     private void AfterBedChange(string message)
